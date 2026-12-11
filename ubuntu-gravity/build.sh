@@ -141,13 +141,16 @@ gravity() {
 	}
 	mv "$P/linux-gravity" "$P/gravity-kernel"; mv "$P/linux-gravity.ver" "$P/gravity-kernel.ver"
 	mv "$P/mesa-gravity" "$P/gravity-mesa"; mv "$P/mesa-gravity.ver" "$P/gravity-mesa.ver"
+	# Fedora's Mesa links the shared libSPIRV-Tools.so, which Ubuntu does not ship (only a static
+	# library). Take it from the same image's Arch spirv-tools package (Apache-2.0); it needs only libstdc++.
+	cp -a "$GA/mr/usr/lib/libSPIRV-Tools.so" "$P/gravity-mesa/usr/lib/"
 	local mv_; mv_=$(cat "$P/gravity-mesa.ver"); mv_=${mv_#*.}   # drop the pacman epoch
 	local prov="" p; for p in $UBUNTU_MESA; do prov+="${prov:+, }$p (= 99:${mv_}-gravity)"; done
 	control gravity-kernel "$(cat "$P/gravity-kernel.ver")" "kmod" "$(owners gravity-kernel)" "" "" "Gravity Linux kernel modules and device trees for Apple M4 Macs"
 	control gravity-platform "$fw_ver" "python3, cpio, pipewire, wireplumber, alsa-ucm-conf, libva2, liblilv-0-0" \
 		"$(owners gravity-platform)" "" "" "Gravity hardware support: firmware, speakers, microphones, power, video decoding"
 	control gravity-boot "$(cat "$P/gravity-boot.ver")" "gravity-platform" "$(owners gravity-boot)" "" "" "m1n1 and U-Boot as Gravity ships them"
-	control gravity-mesa "99:${mv_}-gravity" "libllvm22, spirv-tools, libdisplay-info3, libdrm2, libelf1t64, libexpat1, libzstd1, zlib1g, libglvnd0, libegl1, libwayland-client0, libwayland-server0, libx11-6, libx11-xcb1, libxcb1, libxcb-dri3-0, libxcb-present0, libxcb-randr0, libxcb-sync1, libxcb-xfixes0, libxcb-shm0, libxext6, libxshmfence1, libxxf86vm1, libstdc++6, libudev1, libvulkan1" \
+	control gravity-mesa "99:${mv_}-gravity" "libllvm22, libdisplay-info3, libdrm2, libelf1t64, libexpat1, libzstd1, zlib1g, libglvnd0, libegl1, libwayland-client0, libwayland-server0, libx11-6, libx11-xcb1, libxcb1, libxcb-dri3-0, libxcb-present0, libxcb-randr0, libxcb-sync1, libxcb-xfixes0, libxcb-shm0, libxext6, libxshmfence1, libxxf86vm1, libstdc++6, libudev1, libvulkan1" \
 		"$(echo $UBUNTU_MESA | tr ' ' ,)" "$prov" "$(echo $UBUNTU_MESA | tr ' ' ,)" "Mesa with Gravity's Apple M4 GPU drivers (built for Fedora 44)"
 	# Our own settings package: /usr/lib64 link, ld.so path, boot logs, defaults.
 	mkdir -p "$P/ubuntu-gravity/DEBIAN" "$P/ubuntu-gravity/usr"; ln -s lib "$P/ubuntu-gravity/usr/lib64"
@@ -173,10 +176,16 @@ gravity() {
 	mkdir -p "$OUT/debs"; cp "$R"/tmp/debs/*.deb "$OUT/debs/"; rm -rf "$R/tmp/debs"
 	in_r depmod "$KV"
 	log "Checking that Gravity's programs and drivers find every library in Ubuntu"
-	in_r bash -c 'bad=0; for f in /usr/lib/libgallium-*.so /usr/lib/libEGL_mesa.so.0 /usr/lib/libGLX_mesa.so.0 /usr/lib/libgbm.so.1 /usr/lib/gbm/dri_gbm.so /usr/lib/libvulkan_gravity.so /usr/lib/libvulkan_lvp.so /usr/lib/dri/asahi_drv_video.so /usr/bin/beatdropd /usr/lib/lv2/triforce.lv2/triforce.so /usr/lib/liblzfse.so; do
-		[ -e "$f" ] || { echo "MISSING $f"; bad=1; continue; }
+	# Every program and library in the Gravity packages (not kernel modules or firmware).
+	in_r bash -c 'bad=0; n=0
+	for f in $(dpkg -L gravity-mesa gravity-platform gravity-boot | grep -vE "^/usr/lib/(modules|firmware)/" | sort -u); do
+		[ -f "$f" ] && [ ! -L "$f" ] && [ "$(head -c4 "$f" | od -An -c | tr -d " ")" = "177ELF" ] || continue
+		case $f in */m1n1/*|*/uboot/*) continue ;; esac   # boot loader images, not Linux programs
+		n=$((n+1))
 		out=$(ldd -r "$f" 2>&1 | grep -E "not found|undefined symbol" | grep -v lv2_) && { echo "BROKEN $f"; echo "$out"; bad=1; } || :
-	done; python3 -c "import gravity_firmware" || bad=1; exit $bad'
+	done
+	echo "$n programs and libraries checked"
+	python3 -c "import gravity_firmware" || bad=1; exit $bad'
 	# Nothing but Gravity's Mesa may be loaded for the GPU.
 	in_r bash -c 'ls /usr/lib/aarch64-linux-gnu/libgallium-* /usr/lib/aarch64-linux-gnu/libEGL_mesa* /usr/lib/aarch64-linux-gnu/libgbm.so* 2>/dev/null' && die "Ubuntu's Mesa is still installed" || :
 	in_r ldconfig -p | grep -E 'libgbm.so.1|libEGL_mesa.so.0'

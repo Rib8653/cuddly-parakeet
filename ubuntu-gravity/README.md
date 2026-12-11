@@ -11,7 +11,7 @@ desktop on M4 Macs. Only the operating system on top is Ubuntu.
 |---|---|
 | m1n1, U-Boot, GRUB, kernel 7.3.0-538, device trees, initramfs | Gravity's, unchanged (taken from the [gravity-arch](https://github.com/vgs499p/gravity-arch) `image-20261208` GNOME image, pinned by SHA-256). Only the menu title and the logo m1n1 shows differ |
 | Kernel modules, firmware loader, speaker safety daemon (`beatdropd`), microphones, power, video decoding | Gravity's, repackaged as `.deb` (`gravity-kernel`, `gravity-platform`, `gravity-boot`) |
-| GPU drivers | Gravity's M4 Mesa as `gravity-mesa`. It replaces Ubuntu's Mesa entirely: Ubuntu's Asahi driver only knows M1/M2 GPUs, and its probing the M4 GPU was the likely cause of the reset with `ubuntu-m4` |
+| GPU drivers | Gravity's M4 Mesa as `gravity-mesa`, plus the shared `libSPIRV-Tools.so` it needs, which Ubuntu only ships as a static library. It replaces Ubuntu's Mesa entirely: Ubuntu's Asahi driver only knows M1/M2 GPUs, and its probing the M4 GPU was the likely cause of the reset with `ubuntu-m4` |
 | Everything else | Ubuntu 26.04 LTS (resolute) with GNOME, from Ubuntu's archive |
 
 Gravity Linux and gravity-arch have not made or endorsed this. Neither have Canonical or Apple.
@@ -94,8 +94,7 @@ Results go to `out/`: `os/ubuntu-gnome-DATE.zip` (what the installer writes), `o
 (its entry in the installer's catalog) and `debs/` (the Gravity packages for Ubuntu).
 
 What `build.sh` checks: the gravity-arch image matches its pinned SHA-256. The image's kernel
-modules match the kernel in its boot partition. Every Gravity driver and program (Mesa's Gallium,
-EGL, GBM and Vulkan drivers, the VA-API decoder, `beatdropd`, the LV2 speaker plugin and `liblzfse`)
+modules match the kernel in its boot partition. Every program and library in the Gravity packages
 resolves all its libraries and symbols against Ubuntu 26.04's (`ldd -r`). The Python firmware module
 imports. No Ubuntu Mesa is left. The boot partition passes `e2fsck`, and the root passes `btrfs check`.
 

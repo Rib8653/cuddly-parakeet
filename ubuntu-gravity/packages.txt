@@ -19,7 +19,6 @@ curl
 nano
 less
 libllvm22
-spirv-tools
 libdisplay-info3
 liblilv-0-0
 libva2
