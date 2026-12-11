@@ -205,7 +205,10 @@ settings() {
 	sed -i 's/^# *\(en_US.UTF-8\)/\1/' "$R/etc/locale.gen"; echo LANG=en_US.UTF-8 > "$R/etc/default/locale"
 	in_r bash -e <<-'C'
 		locale-gen >/dev/null
-		systemctl -q enable NetworkManager bluetooth gdm gravity-logs beatdropd-setup beatdropd-setup-online beatdropd systemd-timesyncd
+		systemctl -q enable NetworkManager bluetooth gravity-logs beatdropd-setup beatdropd-setup-online beatdropd
+		systemctl -q enable gdm3 2>/dev/null || systemctl -q enable gdm
+		# Ubuntu 26.04 keeps time with chrony; older ones with timesyncd.
+		systemctl -q enable chrony 2>/dev/null || systemctl -q enable systemd-timesyncd 2>/dev/null || :
 		systemctl -q --global enable beatdropd-pipewire.service
 		systemctl -q set-default graphical.target
 		# Neither works without Ubuntu's kernel and boot loader.
