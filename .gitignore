@@ -4,3 +4,5 @@ __pycache__/
 kernel/linux/
 kernel/out/
 ubuntu-m4/work/
+ubuntu-gravity/work/
+ubuntu-gravity/out/
