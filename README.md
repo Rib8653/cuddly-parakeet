@@ -10,6 +10,13 @@ Vendored copies of Asahi Linux components, patched to experiment with the
 > console at best: no display driver, and possibly no storage, keyboard,
 > or trackpad. Keep a working macOS install, and back up first.
 
+## Ubuntu on the M4 Air (newest attempt)
+
+[`ubuntu-gravity/`](ubuntu-gravity) builds Ubuntu 26.04 GNOME on
+[Gravity Linux](https://gravitylinux.org)'s M4 boot chain and drivers. It is installed from macOS
+with Gravity's own installer, and GitHub Actions builds it into a release. It is untested on
+hardware. It replaces `ubuntu-m4/`, which reset the Air after the text boot.
+
 ## What's here
 
 | Directory | Upstream | Upstream commit | Changes |
