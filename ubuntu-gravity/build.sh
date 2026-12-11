@@ -205,7 +205,7 @@ settings() {
 	sed -i 's/^# *\(en_US.UTF-8\)/\1/' "$R/etc/locale.gen"; echo LANG=en_US.UTF-8 > "$R/etc/default/locale"
 	in_r bash -e <<-'C'
 		locale-gen >/dev/null
-		systemctl -q enable NetworkManager bluetooth gravity-logs beatdropd-setup beatdropd-setup-online beatdropd
+		systemctl -q enable NetworkManager bluetooth gravity-logs ubuntu-gravity-snakeoil beatdropd-setup beatdropd-setup-online beatdropd
 		systemctl -q enable gdm3 2>/dev/null || systemctl -q enable gdm
 		# Ubuntu 26.04 keeps time with chrony; older ones with timesyncd.
 		systemctl -q enable chrony 2>/dev/null || systemctl -q enable systemd-timesyncd 2>/dev/null || :
@@ -218,6 +218,7 @@ settings() {
 		apt-get clean
 	C
 	# Every computer makes its own keys and ids: none may be in a published image.
+	rm -f "$R/etc/ssl/private/ssl-cert-snakeoil.key" "$R/etc/ssl/certs/ssl-cert-snakeoil.pem"   # remade at first boot
 	: > "$R/etc/machine-id"; rm -f "$R/var/lib/dbus/machine-id" "$R"/etc/ssh/ssh_host_* "$R/var/lib/systemd/random-seed"
 	if grep -rlE "BEGIN .*PRIVATE KEY" "$R/etc" "$R/root" 2>/dev/null | grep -v '^$' ; then die "private keys in the image"; fi
 	find "$R/var/log" -type f -delete; rm -rf "$R"/var/lib/apt/lists/* "$R"/tmp/* "$R/.bootstrapped"
