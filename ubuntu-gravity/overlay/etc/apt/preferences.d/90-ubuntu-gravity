@@ -1,0 +1,6 @@
+# Ubuntu on Gravity Linux's M4 boot chain. The kernel, initramfs and boot loader are
+# Gravity's and never change through apt. Ubuntu kernels, boot loaders, initramfs-tools
+# and snapd cannot boot or run on this Mac, so they must never be installed.
+Package: linux-image-* linux-generic* linux-headers-* linux-modules-* linux-firmware grub-* shim* flash-kernel initramfs-tools snapd
+Pin: release *
+Pin-Priority: -1
